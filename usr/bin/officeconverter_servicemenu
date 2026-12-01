@@ -590,6 +590,11 @@ convert_it(){
         ;;
     esac
             
+    # A private LibreOffice profile: a fixed path under /tmp could be created by another user first.
+    # The template is absolute under /tmp so the path goes into the file URI without escaping.
+    ProfileDir=$(mktemp -d /tmp/LibO_Conversion.XXXXXXXXXX) || exit 1
+    trap 'rm -rf -- "$ProfileDir"' EXIT
+
     progress_dialog open
     
     until [ $# = 0 ];do
@@ -604,7 +609,7 @@ convert_it(){
             echo "$msg_term_conversion"
             echo "$msg_term_from $1"
             echo "$msg_term_to__ $outputFileName"
-            ErrorDetails=$(libreoffice --headless --invisible -env:UserInstallation=file:///tmp/LibO_Conversion \
+            ErrorDetails=$(libreoffice --headless --invisible -env:UserInstallation="file://$ProfileDir" \
                            --convert-to $outExtension --outdir "$outputDir" "$1" 2>&1)
             
             if echo "$ErrorDetails"|grep -q ^"Error:";then
@@ -617,7 +622,7 @@ convert_it(){
             echo "$msg_term_conversion"
             echo "$msg_term_from $1"
             echo "$msg_term_to__ $outFile"
-            ErrorDetails=$(libreoffice --headless --invisible -env:UserInstallation=file:///tmp/LibO_Conversion \
+            ErrorDetails=$(libreoffice --headless --invisible -env:UserInstallation="file://$ProfileDir" \
                            --convert-to $outExtension --outdir "$outputDir" "$1" 2>&1)
         fi
         
@@ -638,8 +643,6 @@ convert_it(){
         
 #     read anything
     
-    #remove tmp dir created for new libreoffice instance
-    rm -rf /tmp/LibO_Conversion
     progress_dialog close
     notification_dialog $outExtension
 }  
